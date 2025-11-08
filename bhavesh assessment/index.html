@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Globe with Pins</title>
+  <style>
+    body {
+      margin: 0;
+      background-color: #000;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+    }
+    .popup {
+      position: absolute;
+      background: rgba(20, 20, 20, 0.9);
+      border: 1px solid #555;
+      border-radius: 10px;
+      color: white;
+      padding: 10px;
+      width: 200px;
+      display: none;
+      pointer-events: none;
+    }
+    .popup img {
+      width: 100%;
+      border-radius: 6px;
+    }
+    .popup h3 {
+      margin: 6px 0 2px;
+      font-size: 16px;
+    }
+    .popup p {
+      margin: 0;
+      font-size: 13px;
+      color: #bbb;
+    }
+  </style>
+</head>
+<body>
+  <div id="popup" class="popup">
+    <img id="popup-img" src="" alt="Player" />
+    <h3 id="popup-title"></h3>
+    <p id="popup-desc"></p>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three-globe@2.24.10/dist/three-globe.min.js"></script>
+  <script>
+    // Scene setup
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    // Add globe
+    const Globe = new ThreeGlobe()
+      .globeImageUrl('//unpkg.com/three-globe/example/img/earth-dark.jpg');
+    scene.add(Globe);
+
+    // Add light
+    const light = new THREE.AmbientLight(0xffffff, 1);
+    scene.add(light);
+
+    camera.position.z = 200;
+
+    // Pins (latitude, longitude)
+    const points = [
+      { lat: 42.3314, lng: -83.0458, name: 'Killian Hayes', desc: 'Detroit Pistons', img: 'https://nba-players-url.jpg' },
+      { lat: 48.8566, lng: 2.3522, name: 'Paris Player', desc: 'France', img: 'https://dummyimage.com/200x120/444/fff' },
+    ];
+
+    Globe.pointsData(points)
+      .pointAltitude(0.02)
+      .pointColor(() => 'orange')
+      .pointRadius(0.5);
+
+    // Raycaster for hover detection
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    const popup = document.getElementById('popup');
+    const popupImg = document.getElementById('popup-img');
+    const popupTitle = document.getElementById('popup-title');
+    const popupDesc = document.getElementById('popup-desc');
+
+    function onMouseMove(event) {
+      mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(Globe.pointsData(), true);
+      if (intersects.length > 0) {
+        const point = points[intersects[0].index];
+        popup.style.display = 'block';
+        popup.style.left = `${event.clientX + 10}px`;
+        popup.style.top = `${event.clientY + 10}px`;
+        popupImg.src = point.img;
+        popupTitle.textContent = point.name;
+        popupDesc.textContent = point.desc;
+      } else {
+        popup.style.display = 'none';
+      }
+    }
+
+    window.addEventListener('mousemove', onMouseMove);
+
+    // Animation loop
+    function animate() {
+      requestAnimationFrame(animate);
+      Globe.rotation.y += 0.001;
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
